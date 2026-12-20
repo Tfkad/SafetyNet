@@ -15,7 +15,6 @@
     <groupId>Com.SafetyNet</groupId>
     <artifactId>SafetyNet</artifactId>
     <version>0.0.1-SNAPSHOT</version>
-
     <name>SafetyNet</name>
     <description>SafetyNet application</description>
 
@@ -24,6 +23,7 @@
     </properties>
 
     <dependencies>
+
         <!-- Spring Boot Web pour l'API REST -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
@@ -36,14 +36,47 @@
             <artifactId>spring-boot-starter-test</artifactId>
             <scope>test</scope>
         </dependency>
+
     </dependencies>
 
     <build>
         <plugins>
+
+            <!-- Plugin Spring Boot -->
             <plugin>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
             </plugin>
+
+            <!-- Récupération du chemin de Mockito -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-dependency-plugin</artifactId>
+                <version>3.6.1</version>
+                <executions>
+                    <execution>
+                        <id>get-mockito-agent</id>
+                        <phase>initialize</phase>
+                        <goals>
+                            <goal>properties</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+
+            <!-- Configuration de Mockito comme agent Java -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <!--
+					<argLine>
+					    -javaagent:${org.mockito:mockito-core:jar} -Xshare:off
+					</argLine>
+					-->
+                </configuration>
+            </plugin>
+
         </plugins>
     </build>
 
