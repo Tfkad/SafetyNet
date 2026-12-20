@@ -6,7 +6,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import Com.SafetyNet.DTO.ChildAlert;
+import Com.SafetyNet.DTO.ChildAlertDTO;
 import Com.SafetyNet.Model.Person;
 import Com.SafetyNet.Service.ChildAlertService;
 
@@ -40,7 +40,7 @@ public class ChildAlertController {
      * @return liste des enfants et des autres membres du foyer
      */
     @GetMapping("/childAlert")
-    public List<ChildAlert> getChildAlert(
+    public List<ChildAlertDTO> getChildAlert(
             @RequestParam String address) {
 
         List<Person> enfants =
@@ -59,7 +59,7 @@ public class ChildAlertController {
                                             + " " + personne.getLastName())
                                     .toList();
 
-                    return new ChildAlert(
+                    return new ChildAlertDTO(
                             enfant.getFirstName(),
                             enfant.getLastName(),
                             age,

@@ -7,7 +7,7 @@ package Com.SafetyNet.DTO;
  * Il contient le numéro de téléphone des habitants
  * d'une adresse couverte par une caserne.
  */
-public class PhoneAlert {
+public class PhoneAlertDTO {
 
     private String phone;
 
@@ -16,7 +16,7 @@ public class PhoneAlert {
      *
      * @param phone numéro de téléphone de la personne
      */
-    public PhoneAlert(String phone) {
+    public PhoneAlertDTO(String phone) {
         this.phone = phone;
     }
 

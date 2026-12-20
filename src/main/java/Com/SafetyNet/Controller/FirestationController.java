@@ -6,7 +6,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import Com.SafetyNet.DTO.FirestationResponse;
+import Com.SafetyNet.DTO.FirestationResponseDTO;
 import Com.SafetyNet.Service.FirestationService;
 
 /**
@@ -98,7 +98,7 @@ public class FirestationController {
      *         le nombre d'adultes et le nombre d'enfants
      */
     @GetMapping("/firestation")
-    public FirestationResponse getFirestation(
+    public FirestationResponseDTO getFirestation(
             @RequestParam String stationNumber) {
 
         // Journalisation de la réception de la requête.
@@ -108,7 +108,7 @@ public class FirestationController {
         );
 
         // Appel du service pour construire les données de réponse.
-        FirestationResponse response =
+        FirestationResponseDTO response =
                 firestationService.getFirestationResponse(stationNumber);
 
         // Journalisation des effectifs présents dans la réponse.

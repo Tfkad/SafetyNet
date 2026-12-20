@@ -8,7 +8,7 @@ import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import Com.SafetyNet.DTO.ChildAlert;
+import Com.SafetyNet.DTO.ChildAlertDTO;
 import Com.SafetyNet.Repository.DataLoader;
 import Com.SafetyNet.Repository.PersonRepository;
 import Com.SafetyNet.Repository.MedicalRecordRepository;
@@ -57,13 +57,13 @@ class ChildAlertControllerTest {
     @Test
     void testGetChildAlert() {
 
-        List<ChildAlert> enfants =
+        List<ChildAlertDTO> enfants =
                 childAlertController.getChildAlert("1509 Culver St");
 
         assertNotNull(enfants);
         assertFalse(enfants.isEmpty());
 
-        for (ChildAlert enfant : enfants) {
+        for (ChildAlertDTO enfant : enfants) {
             assertNotNull(enfant.getFirstName());
             assertNotNull(enfant.getLastName());
             assertTrue(enfant.getAge() <= 18);
@@ -78,7 +78,7 @@ class ChildAlertControllerTest {
     @Test
     void testGetChildAlertSansEnfant() {
 
-        List<ChildAlert> enfants =
+        List<ChildAlertDTO> enfants =
                 childAlertController.getChildAlert("adresse inconnue");
 
         assertNotNull(enfants);

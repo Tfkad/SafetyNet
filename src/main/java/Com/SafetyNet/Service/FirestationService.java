@@ -8,7 +8,7 @@ import java.util.List;
 import org.springframework.stereotype.Service;
 
 import Com.SafetyNet.DTO.FirestationPersonDTO;
-import Com.SafetyNet.DTO.FirestationResponse;
+import Com.SafetyNet.DTO.FirestationResponseDTO;
 import Com.SafetyNet.Model.MedicalRecord;
 import Com.SafetyNet.Model.Person;
 import Com.SafetyNet.Repository.FirestationRepository;
@@ -167,7 +167,7 @@ public class FirestationService {
      * @param stationNumber numéro de la caserne
      * @return réponse contenant les personnes, les adultes et les enfants
      */
-    public FirestationResponse getFirestationResponse(String stationNumber) {
+    public FirestationResponseDTO getFirestationResponse(String stationNumber) {
 
         List<Person> persons = getPersonnesParCaserne(stationNumber);
 
@@ -178,7 +178,7 @@ public class FirestationService {
         int adultCount = compterAdultes(persons);
         int childCount = compterEnfants(persons);
 
-        return new FirestationResponse(
+        return new FirestationResponseDTO(
                 personsDTO,
                 adultCount,
                 childCount);

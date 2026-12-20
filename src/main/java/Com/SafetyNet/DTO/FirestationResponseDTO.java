@@ -17,7 +17,7 @@ import java.util.List;
  * Elle permet de structurer la réponse JSON renvoyée automatiquement
  * par Spring Boot à partir de cet objet Java.
  */
-public class FirestationResponse {
+public class FirestationResponseDTO {
 
     /**
      * Liste des personnes desservies par la caserne.
@@ -41,7 +41,7 @@ public class FirestationResponse {
      * @param adultCount nombre total d'adultes
      * @param childCount nombre total d'enfants
      */
-    public FirestationResponse(List<FirestationPersonDTO> persons,
+    public FirestationResponseDTO(List<FirestationPersonDTO> persons,
             int adultCount, int childCount) {
         this.persons = persons;
         this.adultCount = adultCount;

@@ -9,7 +9,7 @@ import java.util.List;
  * Cette classe permet de structurer les informations
  * retournées par l'endpoint /childAlert.
  */
-public class ChildAlert {
+public class ChildAlertDTO {
 
     private String firstName;
     private String lastName;
@@ -24,7 +24,7 @@ public class ChildAlert {
      * @param age âge de l'enfant
      * @param otherPersons autres membres du foyer
      */
-    public ChildAlert(String firstName, String lastName,
+    public ChildAlertDTO(String firstName, String lastName,
             int age, List<String> otherPersons) {
 
         this.firstName = firstName;
