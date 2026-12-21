@@ -5,6 +5,8 @@ import java.time.Period;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import Com.SafetyNet.DTO.FloodAddressDTO;
@@ -23,6 +25,9 @@ import Com.SafetyNet.Repository.PersonRepository;
  */
 @Service
 public class FloodService {
+
+    private static final Logger logger =
+            LoggerFactory.getLogger(FloodService.class);
 
     private final PersonRepository personRepository;
     private final MedicalRecordRepository medicalRecordRepository;
@@ -52,12 +57,26 @@ public class FloodService {
      * @return âge de la personne
      */
     public int calculerAge(String birthdate) {
-        DateTimeFormatter formatter =
-                DateTimeFormatter.ofPattern("MM/dd/yyyy");
 
-        LocalDate dateNaissance = LocalDate.parse(birthdate, formatter);
+        try {
+            DateTimeFormatter formatter =
+                    DateTimeFormatter.ofPattern("MM/dd/yyyy");
 
-        return Period.between(dateNaissance, LocalDate.now()).getYears();
+            LocalDate dateNaissance =
+                    LocalDate.parse(birthdate, formatter);
+
+            int age = Period.between(
+                    dateNaissance,
+                    LocalDate.now()).getYears();
+
+            logger.debug("Âge calculé avec succès.");
+
+            return age;
+
+        } catch (Exception exception) {
+            logger.error("Erreur lors du calcul de l'âge.", exception);
+            throw exception;
+        }
     }
 
     /**
@@ -67,6 +86,7 @@ public class FloodService {
      * @return dossier médical trouvé ou null
      */
     public MedicalRecord trouverDossierMedical(Person person) {
+
         return medicalRecordRepository.findByFirstNameAndLastName(
                 person.getFirstName(), person.getLastName());
     }
@@ -79,34 +99,63 @@ public class FloodService {
      */
     public List<FloodAddressDTO> getFloodStations(List<String> stations) {
 
-        List<String> adresses = stations.stream()
-                .flatMap(station ->
-                        firestationRepository.findAddressesByStation(station).stream())
-                .distinct()
-                .toList();
+        logger.info("Début de la recherche des foyers pour les casernes {}.",
+                stations);
 
-        return adresses.stream()
-                .map(address -> {
-                    List<FloodStationDTO> habitants =
-                            personRepository.findByAddress(address).stream()
-                                    .map(person -> {
-                                        MedicalRecord record =
-                                                trouverDossierMedical(person);
+        try {
+            List<String> adresses = stations.stream()
+                    .flatMap(station ->
+                            firestationRepository.findAddressesByStation(station).stream())
+                    .distinct()
+                    .toList();
 
-                                        int age = calculerAge(record.getBirthdate());
+            logger.debug("{} adresse(s) distincte(s) trouvée(s).",
+                    adresses.size());
 
-                                        return new FloodStationDTO(
-                                                person.getFirstName(),
-                                                person.getLastName(),
-                                                age,
-                                                person.getPhone(),
-                                                record.getMedications(),
-                                                record.getAllergies());
-                                    })
-                                    .toList();
+            List<FloodAddressDTO> result = adresses.stream()
+                    .map(address -> {
+                        List<FloodStationDTO> habitants =
+                                personRepository.findByAddress(address).stream()
+                                        .map(person -> {
+                                            MedicalRecord record =
+                                                    trouverDossierMedical(person);
 
-                    return new FloodAddressDTO(address, habitants);
-                })
-                .toList();
+                                            if (record == null) {
+                                                logger.error(
+                                                        "Dossier médical introuvable pour un habitant de l'adresse {}.",
+                                                        address);
+                                                return null;
+                                            }
+
+                                            int age = calculerAge(record.getBirthdate());
+
+                                            return new FloodStationDTO(
+                                                    person.getFirstName(),
+                                                    person.getLastName(),
+                                                    age,
+                                                    person.getPhone(),
+                                                    record.getMedications(),
+                                                    record.getAllergies());
+                                        })
+                                        .filter(habitant -> habitant != null)
+                                        .toList();
+
+                        logger.debug("{} habitant(s) trouvé(s) à l'adresse {}.",
+                                habitants.size(), address);
+
+                        return new FloodAddressDTO(address, habitants);
+                    })
+                    .toList();
+
+            logger.info("Recherche des foyers terminée : {} adresse(s) traitée(s).",
+                    result.size());
+
+            return result;
+
+        } catch (Exception exception) {
+            logger.error("Erreur lors de la recherche des foyers pour les casernes {}.",
+                    stations, exception);
+            throw exception;
+        }
     }
 }

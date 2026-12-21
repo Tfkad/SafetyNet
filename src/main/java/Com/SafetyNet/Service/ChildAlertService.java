@@ -5,6 +5,8 @@ import java.time.Period;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import Com.SafetyNet.Model.Person;
@@ -20,6 +22,9 @@ import Com.SafetyNet.Repository.MedicalRecordRepository;
  */
 @Service
 public class ChildAlertService {
+
+    private static final Logger logger =
+            LoggerFactory.getLogger(ChildAlertService.class);
 
     private final PersonRepository personRepository;
     private final MedicalRecordRepository medicalRecordRepository;
@@ -46,13 +51,25 @@ public class ChildAlertService {
      */
     public int calculerAge(String birthdate) {
 
-        DateTimeFormatter formatter =
-                DateTimeFormatter.ofPattern("MM/dd/yyyy");
+        try {
+            DateTimeFormatter formatter =
+                    DateTimeFormatter.ofPattern("MM/dd/yyyy");
 
-        LocalDate dateNaissance =
-                LocalDate.parse(birthdate, formatter);
+            LocalDate dateNaissance =
+                    LocalDate.parse(birthdate, formatter);
 
-        return Period.between(dateNaissance, LocalDate.now()).getYears();
+            int age = Period.between(
+                    dateNaissance,
+                    LocalDate.now()).getYears();
+
+            logger.debug("Âge calculé avec succès.");
+
+            return age;
+
+        } catch (Exception exception) {
+            logger.error("Erreur lors du calcul de l'âge.", exception);
+            throw exception;
+        }
     }
 
     /**
@@ -76,7 +93,14 @@ public class ChildAlertService {
      */
     public List<Person> getPersonnesParAdresse(String address) {
 
-        return personRepository.findByAddress(address);
+        logger.debug("Recherche des habitants à l'adresse {}.", address);
+
+        List<Person> persons = personRepository.findByAddress(address);
+
+        logger.debug("{} personne(s) trouvée(s) à cette adresse.",
+                persons.size());
+
+        return persons;
     }
 
     /**
@@ -87,7 +111,9 @@ public class ChildAlertService {
      */
     public List<Person> getEnfantsParAdresse(String address) {
 
-        return getPersonnesParAdresse(address).stream()
+        logger.info("Recherche des enfants à l'adresse {}.", address);
+
+        List<Person> children = getPersonnesParAdresse(address).stream()
                 .filter(person -> {
                     MedicalRecord record = trouverDossierMedical(person);
 
@@ -95,6 +121,11 @@ public class ChildAlertService {
                             && calculerAge(record.getBirthdate()) <= 18;
                 })
                 .toList();
+
+        logger.debug("{} enfant(s) trouvé(s) à cette adresse.",
+                children.size());
+
+        return children;
     }
 
     /**
@@ -105,10 +136,18 @@ public class ChildAlertService {
      */
     public List<Person> getAutresMembresFoyer(Person enfant) {
 
-        return getPersonnesParAdresse(enfant.getAddress()).stream()
-                .filter(person ->
-                        !(person.getFirstName().equals(enfant.getFirstName())
-                        && person.getLastName().equals(enfant.getLastName())))
-                .toList();
+        logger.debug("Recherche des autres membres du foyer.");
+
+        List<Person> householdMembers =
+                getPersonnesParAdresse(enfant.getAddress()).stream()
+                        .filter(person ->
+                                !(person.getFirstName().equals(enfant.getFirstName())
+                                && person.getLastName().equals(enfant.getLastName())))
+                        .toList();
+
+        logger.debug("{} autre(s) membre(s) trouvé(s) dans le foyer.",
+                householdMembers.size());
+
+        return householdMembers;
     }
 }

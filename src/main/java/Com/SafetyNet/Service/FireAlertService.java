@@ -5,6 +5,8 @@ import java.time.Period;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import Com.SafetyNet.DTO.FireAlertDTO;
@@ -23,6 +25,9 @@ import Com.SafetyNet.Repository.PersonRepository;
  */
 @Service
 public class FireAlertService {
+
+    private static final Logger logger =
+            LoggerFactory.getLogger(FireAlertService.class);
 
     private final PersonRepository personRepository;
     private final MedicalRecordRepository medicalRecordRepository;
@@ -52,12 +57,26 @@ public class FireAlertService {
      * @return âge de la personne
      */
     public int calculerAge(String birthdate) {
-        DateTimeFormatter formatter =
-                DateTimeFormatter.ofPattern("MM/dd/yyyy");
 
-        LocalDate dateNaissance = LocalDate.parse(birthdate, formatter);
+        try {
+            DateTimeFormatter formatter =
+                    DateTimeFormatter.ofPattern("MM/dd/yyyy");
 
-        return Period.between(dateNaissance, LocalDate.now()).getYears();
+            LocalDate dateNaissance =
+                    LocalDate.parse(birthdate, formatter);
+
+            int age = Period.between(
+                    dateNaissance,
+                    LocalDate.now()).getYears();
+
+            logger.debug("Âge calculé avec succès.");
+
+            return age;
+
+        } catch (Exception exception) {
+            logger.error("Erreur lors du calcul de l'âge.", exception);
+            throw exception;
+        }
     }
 
     /**
@@ -67,6 +86,7 @@ public class FireAlertService {
      * @return dossier médical trouvé ou null
      */
     public MedicalRecord trouverDossierMedical(Person person) {
+
         return medicalRecordRepository.findByFirstNameAndLastName(
                 person.getFirstName(), person.getLastName());
     }
@@ -79,33 +99,69 @@ public class FireAlertService {
      */
     public FireAlertDTO getFireAlert(String address) {
 
-        List<Person> personnes = personRepository.findByAddress(address);
+        logger.info("Début de la recherche d'alerte incendie pour l'adresse {}.",
+                address);
 
-        List<FirePersonDTO> habitants = personnes.stream()
-                .map(person -> {
-                    MedicalRecord record = trouverDossierMedical(person);
+        try {
+            List<Person> personnes = personRepository.findByAddress(address);
 
-                    int age = calculerAge(record.getBirthdate());
+            logger.debug("{} habitant(s) trouvé(s) à l'adresse {}.",
+                    personnes.size(), address);
 
-                    return new FirePersonDTO(
-                            person.getFirstName(),
-                            person.getLastName(),
-                            person.getPhone(),
-                            age,
-                            record.getMedications(),
-                            record.getAllergies());
-                })
-                .toList();
+            List<FirePersonDTO> habitants = personnes.stream()
+                    .map(person -> {
+                        MedicalRecord record = trouverDossierMedical(person);
 
-        List<String> stations =
-                firestationRepository.findAll().stream()
-                        .filter(firestation ->
-                                firestation.getAddress().equals(address))
-                        .map(firestation -> firestation.getStation())
-                        .toList();
+                        if (record == null) {
+                            logger.error(
+                                    "Dossier médical introuvable pour une personne de l'adresse {}.",
+                                    address);
+                            return null;
+                        }
 
-        String stationNumber = stations.isEmpty() ? null : stations.get(0);
+                        int age = calculerAge(record.getBirthdate());
 
-        return new FireAlertDTO(stationNumber, habitants);
+                        return new FirePersonDTO(
+                                person.getFirstName(),
+                                person.getLastName(),
+                                person.getPhone(),
+                                age,
+                                record.getMedications(),
+                                record.getAllergies());
+                    })
+                    .filter(habitant -> habitant != null)
+                    .toList();
+
+            List<String> stations = firestationRepository.findAll().stream()
+                    .filter(firestation ->
+                            firestation.getAddress().equals(address))
+                    .map(firestation -> firestation.getStation())
+                    .toList();
+
+            String stationNumber =
+                    stations.isEmpty() ? null : stations.get(0);
+
+            if (stationNumber == null) {
+                logger.debug("Aucune caserne associée à l'adresse {}.",
+                        address);
+            }
+
+            FireAlertDTO response =
+                    new FireAlertDTO(stationNumber, habitants);
+
+            logger.info("Alerte incendie préparée pour l'adresse {}.",
+                    address);
+
+            logger.debug("{} habitant(s) avec dossier médical disponible.",
+                    habitants.size());
+
+            return response;
+
+        } catch (Exception exception) {
+            logger.error(
+                    "Erreur lors de la préparation de l'alerte incendie pour l'adresse {}.",
+                    address, exception);
+            throw exception;
+        }
     }
 }

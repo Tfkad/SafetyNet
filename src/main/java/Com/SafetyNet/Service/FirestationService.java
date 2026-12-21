@@ -5,6 +5,8 @@ import java.time.Period;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import Com.SafetyNet.DTO.FirestationPersonDTO;
@@ -23,6 +25,9 @@ import Com.SafetyNet.Repository.PersonRepository;
  */
 @Service
 public class FirestationService {
+
+    private static final Logger logger =
+            LoggerFactory.getLogger(FirestationService.class);
 
     private final PersonRepository personRepository;
     private final FirestationRepository firestationRepository;
@@ -52,7 +57,15 @@ public class FirestationService {
      * @return liste des adresses correspondantes
      */
     public List<String> getAdressesParCaserne(String stationNumber) {
-        return firestationRepository.findAddressesByStation(stationNumber);
+
+        logger.debug("Recherche des adresses de la caserne {}.", stationNumber);
+
+        List<String> addresses =
+                firestationRepository.findAddressesByStation(stationNumber);
+
+        logger.debug("{} adresse(s) trouvée(s).", addresses.size());
+
+        return addresses;
     }
 
     /**
@@ -64,12 +77,18 @@ public class FirestationService {
      */
     public List<Person> getPersonnesParCaserne(String stationNumber) {
 
+        logger.debug("Recherche des habitants de la caserne {}.", stationNumber);
+
         List<String> addresses = getAdressesParCaserne(stationNumber);
 
-        return addresses.stream()
+        List<Person> persons = addresses.stream()
                 .flatMap(address ->
                         personRepository.findByAddress(address).stream())
                 .toList();
+
+        logger.debug("{} personne(s) trouvée(s).", persons.size());
+
+        return persons;
     }
 
     /**
@@ -80,13 +99,25 @@ public class FirestationService {
      */
     public int calculerAge(String birthdate) {
 
-        DateTimeFormatter formatter =
-                DateTimeFormatter.ofPattern("MM/dd/yyyy");
+        try {
+            DateTimeFormatter formatter =
+                    DateTimeFormatter.ofPattern("MM/dd/yyyy");
 
-        LocalDate dateNaissance =
-                LocalDate.parse(birthdate, formatter);
+            LocalDate dateNaissance =
+                    LocalDate.parse(birthdate, formatter);
 
-        return Period.between(dateNaissance, LocalDate.now()).getYears();
+            int age = Period.between(
+                    dateNaissance,
+                    LocalDate.now()).getYears();
+
+            logger.debug("Âge calculé avec succès.");
+
+            return age;
+
+        } catch (Exception exception) {
+            logger.error("Erreur lors du calcul de l'âge.", exception);
+            throw exception;
+        }
     }
 
     /**
@@ -113,13 +144,14 @@ public class FirestationService {
         int count = 0;
 
         for (Person person : persons) {
-
             MedicalRecord record = trouverDossierMedical(person);
 
             if (record != null && calculerAge(record.getBirthdate()) <= 18) {
                 count++;
             }
         }
+
+        logger.debug("{} enfant(s) trouvé(s).", count);
 
         return count;
     }
@@ -135,13 +167,14 @@ public class FirestationService {
         int count = 0;
 
         for (Person person : persons) {
-
             MedicalRecord record = trouverDossierMedical(person);
 
             if (record != null && calculerAge(record.getBirthdate()) > 18) {
                 count++;
             }
         }
+
+        logger.debug("{} adulte(s) trouvé(s).", count);
 
         return count;
     }
@@ -169,18 +202,36 @@ public class FirestationService {
      */
     public FirestationResponseDTO getFirestationResponse(String stationNumber) {
 
-        List<Person> persons = getPersonnesParCaserne(stationNumber);
+        logger.info("Début du traitement de la demande pour la caserne {}.",
+                stationNumber);
 
-        List<FirestationPersonDTO> personsDTO = persons.stream()
-                .map(this::convertirEnDTO)
-                .toList();
+        try {
+            List<Person> persons = getPersonnesParCaserne(stationNumber);
 
-        int adultCount = compterAdultes(persons);
-        int childCount = compterEnfants(persons);
+            List<FirestationPersonDTO> personsDTO = persons.stream()
+                    .map(this::convertirEnDTO)
+                    .toList();
 
-        return new FirestationResponseDTO(
-                personsDTO,
-                adultCount,
-                childCount);
+            int adultCount = compterAdultes(persons);
+            int childCount = compterEnfants(persons);
+
+            FirestationResponseDTO response = new FirestationResponseDTO(
+                    personsDTO,
+                    adultCount,
+                    childCount);
+
+            logger.info("Demande traitée avec succès pour la caserne {}.",
+                    stationNumber);
+
+            logger.debug("Résultat : {} personne(s), {} adulte(s), {} enfant(s).",
+                    personsDTO.size(), adultCount, childCount);
+
+            return response;
+
+        } catch (Exception exception) {
+            logger.error("Erreur lors du traitement de la caserne {}.",
+                    stationNumber, exception);
+            throw exception;
+        }
     }
 }

@@ -3,20 +3,22 @@ package Com.SafetyNet.Service;
 import static org.junit.jupiter.api.Assertions.*;
 
 import java.io.IOException;
+import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import Com.SafetyNet.DTO.PersonInfoDTO;
+import Com.SafetyNet.Model.Person;
 import Com.SafetyNet.Repository.DataLoader;
 import Com.SafetyNet.Repository.PersonRepository;
 import Com.SafetyNet.Repository.MedicalRecordRepository;
+import Com.SafetyNet.DTO.PersonInfoDTO;
 
 /**
  * Tests unitaires du service PersonInfoService.
  *
- * Vérifie le calcul de l'âge et la récupération
- * des informations personnelles et médicales.
+ * Vérifie la recherche des habitants par nom de famille
+ * et la récupération de leurs informations personnelles et médicales.
  */
 class PersonInfoServiceTest {
 
@@ -30,54 +32,43 @@ class PersonInfoServiceTest {
     @BeforeEach
     void setUp() throws IOException {
         DataLoader dataLoader = new DataLoader();
-
-        PersonRepository personRepository =
-                new PersonRepository(dataLoader);
-
+        PersonRepository personRepository = new PersonRepository(dataLoader);
         MedicalRecordRepository medicalRecordRepository =
                 new MedicalRecordRepository(dataLoader);
 
         personInfoService = new PersonInfoService(
-                personRepository,
-                medicalRecordRepository);
+                personRepository, medicalRecordRepository);
     }
 
-    /**
-     * Vérifie le calcul de l'âge d'une personne.
-     */
     @Test
     void testCalculerAge() {
         int age = personInfoService.calculerAge("01/01/2000");
-
         assertTrue(age >= 25);
     }
 
-    /**
-     * Vérifie la récupération des informations d'une personne existante.
-     */
     @Test
     void testGetPersonInfo() {
-        PersonInfoDTO response =
-                personInfoService.getPersonInfo("John", "Boyd");
+        List<PersonInfoDTO> persons =
+                personInfoService.getPersonInfo("Boyd");
 
-        assertNotNull(response);
-        assertEquals("John", response.getFirstName());
-        assertEquals("Boyd", response.getLastName());
-        assertNotNull(response.getAddress());
-        assertNotNull(response.getEmail());
-        assertNotNull(response.getMedications());
-        assertNotNull(response.getAllergies());
-        assertTrue(response.getAge() >= 0);
+        assertNotNull(persons);
+        assertFalse(persons.isEmpty());
+
+        PersonInfoDTO person = persons.get(0);
+        assertEquals("John", person.getFirstName());
+        assertEquals("Boyd", person.getLastName());
+        assertNotNull(person.getAddress());
+        assertNotNull(person.getEmail());
+        assertNotNull(person.getMedications());
+        assertNotNull(person.getAllergies());
     }
 
-    /**
-     * Vérifie le comportement lorsque la personne n'existe pas.
-     */
     @Test
-    void testGetPersonInfoPersonneInexistante() {
-        PersonInfoDTO response =
-                personInfoService.getPersonInfo("Inconnu", "Inconnu");
+    void testGetPersonInfoLastNameUnknown() {
+        List<PersonInfoDTO> persons =
+                personInfoService.getPersonInfo("NomInconnu");
 
-        assertNull(response);
+        assertNotNull(persons);
+        assertTrue(persons.isEmpty());
     }
 }

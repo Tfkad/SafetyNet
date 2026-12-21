@@ -33,13 +33,14 @@ public class PhoneAlertController {
      * Récupère les numéros de téléphone des habitants
      * desservis par une caserne.
      *
-     * @param station numéro de la caserne
+     * @param firestation numéro de la caserne
      * @return liste des numéros de téléphone
      */
     @GetMapping("/phoneAlert")
     public List<String> getPhoneAlert(
-            @RequestParam String station) {
+            @RequestParam String firestation) {
 
-        return phoneAlertService.getTelephonesParCaserne(station);
+        return phoneAlertService.getTelephonesParCaserne(firestation);
     }
+
 }

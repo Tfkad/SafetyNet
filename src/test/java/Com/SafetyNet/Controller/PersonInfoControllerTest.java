@@ -3,6 +3,7 @@ package Com.SafetyNet.Controller;
 import static org.junit.jupiter.api.Assertions.*;
 
 import java.io.IOException;
+import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -19,7 +20,7 @@ import Com.SafetyNet.Service.PersonInfoService;
  * Tests unitaires du contrôleur PersonInfoController.
  *
  * Vérifie la récupération des informations personnelles
- * et le comportement lorsque la personne est introuvable.
+ * et le comportement lorsque le nom de famille est introuvable.
  */
 class PersonInfoControllerTest {
 
@@ -41,37 +42,41 @@ class PersonInfoControllerTest {
         MedicalRecordRepository medicalRecordRepository =
                 new MedicalRecordRepository(dataLoader);
 
-        PersonInfoService personInfoService = new PersonInfoService(
-                personRepository,
-                medicalRecordRepository);
+        PersonInfoService personInfoService =
+                new PersonInfoService(personRepository, medicalRecordRepository);
 
         personInfoController =
                 new PersonInfoController(personInfoService);
     }
 
     /**
-     * Vérifie la réponse lorsque la personne existe.
+     * Vérifie la réponse lorsque le nom de famille existe.
      */
     @Test
-    void testGetPersonInfoPersonneExistante() {
-        ResponseEntity<PersonInfoDTO> response =
-                personInfoController.getPersonInfo("John", "Boyd");
+    void testGetPersonInfoNomExistant() {
+        ResponseEntity<List<PersonInfoDTO>> response =
+                personInfoController.getPersonInfo("Boyd");
 
         assertEquals(HttpStatus.OK, response.getStatusCode());
         assertNotNull(response.getBody());
-        assertEquals("John", response.getBody().getFirstName());
-        assertEquals("Boyd", response.getBody().getLastName());
+        assertFalse(response.getBody().isEmpty());
+
+        PersonInfoDTO person = response.getBody().get(0);
+
+        assertEquals("John", person.getFirstName());
+        assertEquals("Boyd", person.getLastName());
     }
 
     /**
-     * Vérifie la réponse lorsque la personne n'existe pas.
+     * Vérifie la réponse lorsque le nom de famille n'existe pas.
      */
     @Test
-    void testGetPersonInfoPersonneInexistante() {
-        ResponseEntity<PersonInfoDTO> response =
-                personInfoController.getPersonInfo("Inconnu", "Inconnu");
+    void testGetPersonInfoNomInexistant() {
+        ResponseEntity<List<PersonInfoDTO>> response =
+                personInfoController.getPersonInfo("NomInconnu");
 
-        assertEquals(HttpStatus.NOT_FOUND, response.getStatusCode());
-        assertNull(response.getBody());
+        assertEquals(HttpStatus.OK, response.getStatusCode());
+        assertNotNull(response.getBody());
+        assertTrue(response.getBody().isEmpty());
     }
 }

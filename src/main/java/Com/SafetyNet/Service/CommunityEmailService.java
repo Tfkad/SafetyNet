@@ -2,6 +2,8 @@ package Com.SafetyNet.Service;
 
 import java.util.List;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import Com.SafetyNet.Model.Person;
@@ -16,6 +18,9 @@ import Com.SafetyNet.Repository.PersonRepository;
  */
 @Service
 public class CommunityEmailService {
+
+    private static final Logger logger =
+            LoggerFactory.getLogger(CommunityEmailService.class);
 
     private final PersonRepository personRepository;
 
@@ -36,10 +41,27 @@ public class CommunityEmailService {
      */
     public List<String> getEmailsParVille(String city) {
 
-        return personRepository.findByCity(city).stream()
-                .map(Person::getEmail)
-                .filter(email -> email != null && !email.isBlank())
-                .distinct()
-                .toList();
+        logger.info("Recherche des adresses e-mail pour la ville : {}", city);
+
+        try {
+            List<String> emails = personRepository.findByCity(city).stream()
+                    .map(Person::getEmail)
+                    .filter(email -> email != null && !email.isBlank())
+                    .distinct()
+                    .toList();
+
+            logger.debug("Nombre d'adresses e-mail trouvées pour {} : {}",
+                    city, emails.size());
+
+            logger.info("Recherche des adresses e-mail terminée pour la ville : {}",
+                    city);
+
+            return emails;
+
+        } catch (Exception e) {
+            logger.error("Erreur lors de la recherche des e-mails pour la ville : {}",
+                    city, e);
+            throw e;
+        }
     }
 }

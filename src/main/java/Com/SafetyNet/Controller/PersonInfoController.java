@@ -1,6 +1,7 @@
 package Com.SafetyNet.Controller;
 
-import org.springframework.http.HttpStatus;
+import java.util.List;
+
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -29,24 +30,19 @@ public class PersonInfoController {
     }
 
     /**
-     * Recherche les informations personnelles et médicales d'une personne.
+     * Recherche les informations personnelles et médicales
+     * de tous les habitants portant le nom indiqué.
      *
-     * @param firstName prénom recherché
-     * @param lastName nom recherché
-     * @return informations de la personne ou réponse 404 si elle n'existe pas
+     * @param lastName nom de famille recherché
+     * @return liste des informations des personnes correspondantes
      */
     @GetMapping("/personInfo")
-    public ResponseEntity<PersonInfoDTO> getPersonInfo(
-            @RequestParam String firstName,
+    public ResponseEntity<List<PersonInfoDTO>> getPersonInfo(
             @RequestParam String lastName) {
 
-        PersonInfoDTO personInfo =
-                personInfoService.getPersonInfo(firstName, lastName);
+        List<PersonInfoDTO> persons =
+                personInfoService.getPersonInfo(lastName);
 
-        if (personInfo == null) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
-        }
-
-        return ResponseEntity.ok(personInfo);
+        return ResponseEntity.ok(persons);
     }
 }
