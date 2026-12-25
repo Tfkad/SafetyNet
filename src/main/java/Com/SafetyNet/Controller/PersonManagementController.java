@@ -1,5 +1,7 @@
 package Com.SafetyNet.Controller;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -21,6 +23,10 @@ import Com.SafetyNet.Service.PersonManagementService;
 @RestController
 public class PersonManagementController {
 
+    // Logger utilisé pour tracer les requêtes et les traitements.
+    private static final Logger logger =
+            LoggerFactory.getLogger(PersonManagementController.class);
+
     private final PersonManagementService personManagementService;
 
     /**
@@ -41,8 +47,25 @@ public class PersonManagementController {
      */
     @PostMapping("/person")
     public ResponseEntity<Void> addPerson(@RequestBody Person person) {
-        personManagementService.addPerson(person);
-        return ResponseEntity.status(HttpStatus.CREATED).build();
+
+        logger.info("Requête reçue : POST /person");
+
+        try {
+            logger.debug("Ajout de la personne {} {}",
+                    person.getFirstName(), person.getLastName());
+
+            personManagementService.addPerson(person);
+
+            logger.info("Personne {} {} ajoutée avec succès",
+                    person.getFirstName(), person.getLastName());
+
+            return ResponseEntity.status(HttpStatus.CREATED).build();
+
+        } catch (RuntimeException e) {
+            logger.error("Erreur lors de l'ajout de la personne {} {}",
+                    person.getFirstName(), person.getLastName(), e);
+            throw e;
+        }
     }
 
     /**
@@ -53,13 +76,32 @@ public class PersonManagementController {
      */
     @PutMapping("/person")
     public ResponseEntity<Void> updatePerson(@RequestBody Person person) {
-        boolean updated = personManagementService.updatePerson(person);
 
-        if (!updated) {
-            return ResponseEntity.notFound().build();
+        logger.info("Requête reçue : PUT /person");
+
+        try {
+            logger.debug("Modification de la personne {} {}",
+                    person.getFirstName(), person.getLastName());
+
+            boolean updated = personManagementService.updatePerson(person);
+
+            if (!updated) {
+                logger.info("Modification impossible : personne {} {} introuvable",
+                        person.getFirstName(), person.getLastName());
+
+                return ResponseEntity.notFound().build();
+            }
+
+            logger.info("Personne {} {} modifiée avec succès",
+                    person.getFirstName(), person.getLastName());
+
+            return ResponseEntity.ok().build();
+
+        } catch (RuntimeException e) {
+            logger.error("Erreur lors de la modification de la personne {} {}",
+                    person.getFirstName(), person.getLastName(), e);
+            throw e;
         }
-
-        return ResponseEntity.ok().build();
     }
 
     /**
@@ -74,13 +116,32 @@ public class PersonManagementController {
             @RequestParam String firstName,
             @RequestParam String lastName) {
 
-        boolean deleted = personManagementService.deletePerson(
+        logger.info("Requête reçue : DELETE /person?firstName={}&lastName={}",
                 firstName, lastName);
 
-        if (!deleted) {
-            return ResponseEntity.notFound().build();
-        }
+        try {
+            logger.debug("Suppression de la personne {} {}",
+                    firstName, lastName);
 
-        return ResponseEntity.ok().build();
+            boolean deleted = personManagementService.deletePerson(
+                    firstName, lastName);
+
+            if (!deleted) {
+                logger.info("Suppression impossible : personne {} {} introuvable",
+                        firstName, lastName);
+
+                return ResponseEntity.notFound().build();
+            }
+
+            logger.info("Personne {} {} supprimée avec succès",
+                    firstName, lastName);
+
+            return ResponseEntity.ok().build();
+
+        } catch (RuntimeException e) {
+            logger.error("Erreur lors de la suppression de la personne {} {}",
+                    firstName, lastName, e);
+            throw e;
+        }
     }
 }

@@ -1,5 +1,7 @@
 package Com.SafetyNet.Controller;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -20,6 +22,10 @@ import Com.SafetyNet.Service.MedicalRecordManagementService;
  */
 @RestController
 public class MedicalRecordManagementController {
+
+    // Logger utilisé pour tracer les requêtes et les traitements.
+    private static final Logger logger =
+            LoggerFactory.getLogger(MedicalRecordManagementController.class);
 
     private final MedicalRecordManagementService medicalRecordManagementService;
 
@@ -42,8 +48,28 @@ public class MedicalRecordManagementController {
     @PostMapping("/medicalRecord")
     public ResponseEntity<Void> addMedicalRecord(
             @RequestBody MedicalRecord medicalRecord) {
-        medicalRecordManagementService.addMedicalRecord(medicalRecord);
-        return ResponseEntity.status(HttpStatus.CREATED).build();
+
+        logger.info("Requête reçue : POST /medicalRecord");
+
+        try {
+            logger.debug("Ajout du dossier médical de {} {}",
+                    medicalRecord.getFirstName(),
+                    medicalRecord.getLastName());
+
+            medicalRecordManagementService.addMedicalRecord(medicalRecord);
+
+            logger.info("Dossier médical de {} {} ajouté avec succès",
+                    medicalRecord.getFirstName(),
+                    medicalRecord.getLastName());
+
+            return ResponseEntity.status(HttpStatus.CREATED).build();
+
+        } catch (RuntimeException e) {
+            logger.error("Erreur lors de l'ajout du dossier médical de {} {}",
+                    medicalRecord.getFirstName(),
+                    medicalRecord.getLastName(), e);
+            throw e;
+        }
     }
 
     /**
@@ -56,14 +82,36 @@ public class MedicalRecordManagementController {
     public ResponseEntity<Void> updateMedicalRecord(
             @RequestBody MedicalRecord medicalRecord) {
 
-        boolean updated = medicalRecordManagementService
-                .updateMedicalRecord(medicalRecord);
+        logger.info("Requête reçue : PUT /medicalRecord");
 
-        if (!updated) {
-            return ResponseEntity.notFound().build();
+        try {
+            logger.debug("Modification du dossier médical de {} {}",
+                    medicalRecord.getFirstName(),
+                    medicalRecord.getLastName());
+
+            boolean updated = medicalRecordManagementService
+                    .updateMedicalRecord(medicalRecord);
+
+            if (!updated) {
+                logger.info("Modification impossible : dossier médical de {} {} introuvable",
+                        medicalRecord.getFirstName(),
+                        medicalRecord.getLastName());
+
+                return ResponseEntity.notFound().build();
+            }
+
+            logger.info("Dossier médical de {} {} modifié avec succès",
+                    medicalRecord.getFirstName(),
+                    medicalRecord.getLastName());
+
+            return ResponseEntity.ok().build();
+
+        } catch (RuntimeException e) {
+            logger.error("Erreur lors de la modification du dossier médical de {} {}",
+                    medicalRecord.getFirstName(),
+                    medicalRecord.getLastName(), e);
+            throw e;
         }
-
-        return ResponseEntity.ok().build();
     }
 
     /**
@@ -78,13 +126,32 @@ public class MedicalRecordManagementController {
             @RequestParam String firstName,
             @RequestParam String lastName) {
 
-        boolean deleted = medicalRecordManagementService
-                .deleteMedicalRecord(firstName, lastName);
+        logger.info("Requête reçue : DELETE /medicalRecord?firstName={}&lastName={}",
+                firstName, lastName);
 
-        if (!deleted) {
-            return ResponseEntity.notFound().build();
+        try {
+            logger.debug("Suppression du dossier médical de {} {}",
+                    firstName, lastName);
+
+            boolean deleted = medicalRecordManagementService
+                    .deleteMedicalRecord(firstName, lastName);
+
+            if (!deleted) {
+                logger.info("Suppression impossible : dossier médical de {} {} introuvable",
+                        firstName, lastName);
+
+                return ResponseEntity.notFound().build();
+            }
+
+            logger.info("Dossier médical de {} {} supprimé avec succès",
+                    firstName, lastName);
+
+            return ResponseEntity.ok().build();
+
+        } catch (RuntimeException e) {
+            logger.error("Erreur lors de la suppression du dossier médical de {} {}",
+                    firstName, lastName, e);
+            throw e;
         }
-
-        return ResponseEntity.ok().build();
     }
 }

@@ -1,5 +1,7 @@
 package Com.SafetyNet.Controller;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -15,6 +17,10 @@ import Com.SafetyNet.Service.FireAlertService;
  */
 @RestController
 public class FireAlertController {
+
+    // Logger utilisé pour tracer les requêtes et les traitements.
+    private static final Logger logger =
+            LoggerFactory.getLogger(FireAlertController.class);
 
     private final FireAlertService fireAlertService;
 
@@ -35,6 +41,31 @@ public class FireAlertController {
      */
     @GetMapping("/fire")
     public FireAlertDTO getFireAlert(@RequestParam String address) {
-        return fireAlertService.getFireAlert(address);
+
+        // INFO : réception de la requête.
+        logger.info("Requête reçue : GET /fire?address={}", address);
+
+        try {
+            // DEBUG : début de la recherche des informations incendie.
+            logger.debug("Recherche des habitants et de leurs informations médicales à l'adresse {}",
+                    address);
+
+            FireAlertDTO response = fireAlertService.getFireAlert(address);
+
+            // INFO : traitement terminé avec succès.
+            logger.info("Réponse envoyée avec succès pour l'adresse {}",
+                    address);
+
+            return response;
+
+        } catch (RuntimeException e) {
+
+            // ERROR : erreur survenue pendant le traitement.
+            logger.error("Erreur lors du traitement de GET /fire pour l'adresse {}",
+                    address, e);
+
+            // Transmission de l'exception à Spring.
+            throw e;
+        }
     }
 }

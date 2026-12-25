@@ -21,12 +21,12 @@ import Com.SafetyNet.Service.FirestationService;
  * de l'URL, puis délègue le traitement des données au service
  * FirestationService.
  *
- * Le contrôleur retourne ensuite un objet FirestationResponse
+ * Le contrôleur retourne ensuite un objet FirestationResponseDTO
  * contenant la liste des habitants concernés ainsi que le nombre
  * d'adultes et d'enfants.
  *
- * Il assure également la journalisation des requêtes reçues
- * et des réponses envoyées grâce à SLF4J.
+ * Il assure également la journalisation des requêtes reçues,
+ * des réponses envoyées et des éventuelles erreurs grâce à SLF4J.
  *
  * L'annotation @RestController indique à Spring que cette classe
  * traite des requêtes HTTP et que les objets retournés sont
@@ -38,9 +38,6 @@ public class FirestationController {
     /**
      * Logger utilisé pour enregistrer les événements liés
      * au traitement des requêtes HTTP.
-     *
-     * Il permet notamment de tracer la réception d'une requête
-     * et les principales informations de la réponse envoyée.
      */
     private static final Logger logger =
             LoggerFactory.getLogger(FirestationController.class);
@@ -48,19 +45,11 @@ public class FirestationController {
     /**
      * Service chargé de rechercher les habitants desservis
      * par une caserne et de préparer les données de réponse.
-     *
-     * La logique métier est déléguée à ce service afin de respecter
-     * la séparation des responsabilités entre le contrôleur
-     * et la couche métier de l'application.
      */
     private final FirestationService firestationService;
 
     /**
      * Initialise le contrôleur avec le service FirestationService.
-     *
-     * L'injection par constructeur permet à Spring de fournir
-     * automatiquement l'instance du service nécessaire au traitement
-     * des requêtes.
      *
      * @param firestationService service chargé de traiter les informations
      *                           relatives aux casernes de pompiers
@@ -78,23 +67,8 @@ public class FirestationController {
      * Le numéro de la caserne est transmis dans le paramètre
      * stationNumber de l'URL.
      *
-     * Le traitement se déroule en plusieurs étapes :
-     * 1. Réception du numéro de la caserne.
-     * 2. Journalisation de la requête reçue.
-     * 3. Appel du service FirestationService pour récupérer
-     *    les habitants concernés et calculer les effectifs.
-     * 4. Journalisation du nombre d'adultes et d'enfants.
-     * 5. Retour de l'objet FirestationResponse.
-     *
-     * Spring Boot convertit automatiquement l'objet retourné
-     * en JSON pour constituer la réponse HTTP.
-     *
-     * Exemple de requête :
-     * GET http://localhost:8080/firestation?stationNumber=1
-     *
-     * @param stationNumber numéro de la caserne recherchée,
-     *                      transmis dans les paramètres de l'URL
-     * @return objet FirestationResponse contenant la liste des habitants,
+     * @param stationNumber numéro de la caserne recherchée
+     * @return objet FirestationResponseDTO contenant les habitants,
      *         le nombre d'adultes et le nombre d'enfants
      */
     @GetMapping("/firestation")
@@ -107,18 +81,44 @@ public class FirestationController {
                 stationNumber
         );
 
-        // Appel du service pour construire les données de réponse.
-        FirestationResponseDTO response =
-                firestationService.getFirestationResponse(stationNumber);
+        try {
+            // Journalisation du début du traitement.
+            logger.debug(
+                    "Recherche des habitants desservis par la caserne {}",
+                    stationNumber
+            );
 
-        // Journalisation des effectifs présents dans la réponse.
-        logger.info(
-                "Réponse envoyée : {} adultes et {} enfants",
-                response.getAdultCount(),
-                response.getChildCount()
-        );
+            // Appel du service pour construire les données de réponse.
+            FirestationResponseDTO response =
+                    firestationService.getFirestationResponse(stationNumber);
 
-        // Retour de la réponse, automatiquement convertie en JSON par Spring.
-        return response;
+            // Journalisation des informations calculées.
+            logger.debug(
+                    "Résultat du traitement : {} adultes et {} enfants",
+                    response.getAdultCount(),
+                    response.getChildCount()
+            );
+
+            // Journalisation de la réponse envoyée.
+            logger.info(
+                    "Réponse envoyée avec succès pour la caserne {}",
+                    stationNumber
+            );
+
+            // Retour de la réponse, automatiquement convertie en JSON par Spring.
+            return response;
+
+        } catch (RuntimeException e) {
+
+            // Journalisation de l'erreur rencontrée.
+            logger.error(
+                    "Erreur lors du traitement de GET /firestation pour la caserne {}",
+                    stationNumber,
+                    e
+            );
+
+            // L'exception est propagée pour être traitée par Spring.
+            throw e;
+        }
     }
 }
